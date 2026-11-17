@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/furnace_turret.gd" id="1"]
+
+[node name="FurnaceTurret" type="CharacterBody2D"]
+script = ExtResource("1")
