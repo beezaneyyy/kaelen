@@ -10,9 +10,13 @@ Kaelen, ex-operário das minas e caçador de ratos com leve imunidade à fumaça
 2. *Importar* → selecione o arquivo `project.godot` desta pasta.
 3. Pressione **F5**.
 
-Não há dependências externas: todos os gráficos são gerados por código (pixel art procedural) e todos os sons são sintetizados em código.
+Não há dependências externas. Personagens e fundos são sprites pixel art em `assets/` (convertidos da Direção de Arte); tiles, objetos e efeitos são gerados por código, e todos os sons são sintetizados em código.
 
 ## Direção de arte
+
+- **Sprites (`assets/sprites/`):** Kaelen, Brittany, os chefes (Minerador → Tobias, O Alquimista → Corvin, Lorde Whitmore → Ashworth) e os inimigos (Rato Gigante, Minerador, Operário, Infectado, Mulher Contaminada, Cultista, Fanático, Soldado da Nobreza) foram reduzidos para pixel art a partir do concept art (`tools/art/source/elenco.png`) com `tools/art/pixelize.py`. São animados por pose em `CharSprite` (`scripts/systems/char_sprite.gd`).
+- **Fundos (`assets/backgrounds/`):** os cinco mapas da Direção de Arte (Favelas, Distrito Industrial, Londres Sufocada, Westminster e Laboratório do Alquimista) em pixel art, com parallax (`tools/art/maps.py`).
+- **Inimigos por fase:** a letra do mapa define o comportamento e a fase define o visual (`SKINS` em `level_base.gd`).
 
 - **Pixel art em baixa resolução:** o mundo é renderizado em 640×360 (`PixelView`) e ampliado 2× com pixels nítidos. O HUD fica em resolução cheia.
 - **Paleta:** ambientes quentes (carvão, ferrugem, laranja de combustão) e Kaelen em tons frios de ardósia, com o cachecol vermelho como destaque.

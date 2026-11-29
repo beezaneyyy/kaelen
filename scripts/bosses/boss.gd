@@ -43,6 +43,9 @@ var arena_right := 1216.0
 var floor_y := 640.0
 var glow_color := Palette.EMBER
 var core_glow: Sprite2D
+## Sprite pixel art do chefe (assets/sprites), definido em _setup().
+var sprite_name := ""
+var sprite: CharSprite
 var _death_fx_t := 0.0
 var _defeated_emitted := false
 
@@ -63,6 +66,9 @@ func _ready() -> void:
 	add_child(contact)
 	player = get_tree().get_first_node_in_group("player")
 	z_index = 4
+	if sprite_name != "":
+		sprite = CharSprite.make(sprite_name)
+		add_child(sprite)
 	core_glow = Art.glow(40.0, glow_color, 1.0)
 	add_child(core_glow)
 	_enter(State.INTRO, 1.8)
@@ -126,6 +132,8 @@ func _physics_process(delta: float) -> void:
 			_dead_update(delta)
 	_move(delta)
 	contact.active = state in [State.IDLE, State.ATTACK, State.INTRO]
+	if sprite:
+		sprite.flash = 1.0 if flash > 0.0 else 0.0
 	queue_redraw()
 
 

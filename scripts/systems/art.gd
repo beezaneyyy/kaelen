@@ -92,6 +92,20 @@ static func glow(radius: float, color: Color, energy := 1.0) -> Sprite2D:
 	return s
 
 
+## Retrato pixel art (assets/sprites) para telas em resolucao cheia,
+## ancorado no canto inferior esquerdo em `pos`, ampliado `zoom` vezes.
+static func portrait(sprite_name: String, pos: Vector2, zoom := 3.0, mirror := false) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = load("res://assets/sprites/%s.png" % sprite_name)
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.flip_h = mirror
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size = r.texture.get_size() * zoom
+	r.position = pos - Vector2(0, r.size.y)
+	return r
+
+
 static func vignette() -> Texture2D:
 	if not _cache.has("vignette"):
 		var g := Gradient.new()

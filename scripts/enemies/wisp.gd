@@ -1,5 +1,6 @@
 extends Enemy
-## Espectro de fuligem: flutua e persegue Kaelen quando ele se aproxima.
+## Inimigo flutuante (mulher contaminada / cultista): vaga como fumaca e
+## persegue Kaelen quando ele se aproxima.
 ## Atravessa paredes (fumaca nao colide).
 
 const SPEED := 95.0
@@ -9,12 +10,14 @@ var _glow: Sprite2D
 
 
 func _setup() -> void:
+	if skin == "":
+		skin = "enemy_mulher"
 	max_hp = 2
-	hp = max_hp
+	body_size = Vector2(24, 46)
 	collision_mask = 0
 	home = global_position
-	_glow = Art.glow(22.0, Palette.EMBER, 0.9)
-	_glow.position = Vector2(0, -15)
+	_glow = Art.glow(18.0, Palette.EMBER, 0.9)
+	_glow.position = Vector2(0, -50)
 	add_child(_glow)
 
 
@@ -42,20 +45,18 @@ func take_damage(amount: int, from_pos: Vector2, kind := "normal") -> void:
 
 
 func _draw() -> void:
-	var c := flash_color(Color(0.12, 0.1, 0.13))
 	var eye := Color(1.0, 0.6, 0.2) if not chasing else Color(1.0, 0.3, 0.12)
 	_glow.modulate = Color(eye.r, eye.g, eye.b, 0.9)
-	# tentáculos de fumaça
+	var face := -1 if velocity.x < -5.0 else 1
+	var hover := roundf(sin(anim_t * 2.5) * 2.0) * 2.0
+	sprite.pose(face, Vector2(0, hover - 8.0), sin(anim_t * 1.7) * 0.05)
+	sprite.modulate.a = 0.85
+	# rastro de fumaca sob o corpo (ela nao toca o chao)
 	for k in 3:
 		var pts := PackedVector2Array()
 		for j in 5:
-			pts.append(Vector2(-8 + k * 8 + sin(anim_t * 5.0 + j + k) * 4.0, -4 + j * 5))
-		draw_polyline(pts, Color(c, 0.75), 4.0 - k * 0.5)
-	for k in 4:
-		var o := Vector2(sin(anim_t * 4.0 + k * 1.6) * 7.0, -14 + cos(anim_t * 3.0 + k) * 4.0)
-		draw_circle(o, 13.0 - k * 2.0, Color(0.2, 0.17, 0.2, 0.35))
-	Art.circle(self, Vector2(0, -14), 11.0, c)
-	draw_circle(Vector2(-3, -18), 5.0, c.lightened(0.12))
-	draw_rect(Rect2(-6, -16, 4, 3), eye)
-	draw_rect(Rect2(2, -16, 4, 3), eye)
-	draw_rect(Rect2(-4, -9, 8, 2), Art.OUTLINE)
+			pts.append(Vector2(-10 + k * 10 + sin(anim_t * 5.0 + j + k) * 4.0, -10 + hover + j * 5))
+		draw_polyline(pts, Color(0.16, 0.12, 0.12, 0.6), 5.0 - k)
+	for k in 3:
+		var o := Vector2(sin(anim_t * 4.0 + k * 1.6) * 8.0, -8 + cos(anim_t * 3.0 + k) * 4.0)
+		draw_circle(o, 12.0 - k * 2.0, Color(0.2, 0.15, 0.14, 0.3))

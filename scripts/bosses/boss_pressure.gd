@@ -21,6 +21,7 @@ func _setup() -> void:
 	ability_key = "impact"
 	max_hp = 32
 	body_size = Vector2(64, 108)
+	sprite_name = "boss_alquimista"
 	contact_damage = 18
 	glow_color = Color(0.45, 1.0, 0.45)
 
@@ -135,108 +136,62 @@ func _land() -> void:
 
 
 func _draw() -> void:
-	var coat := tint(Color(0.22, 0.32, 0.26))
-	var leather := tint(Color(0.45, 0.3, 0.18))
 	var brass := tint(Color(0.88, 0.66, 0.28))
 	var steel := Color(0.7, 0.72, 0.76)
 	var elixir := Color(0.45, 1.0, 0.45)
-	var crouch := 0.0
-	if state == State.ATTACK and attack_name == "slam" and attack_step == 0:
-		crouch = 10.0
+	var sq := Vector2(1.0, 1.0 + sin(anim_t * 2.2) * 0.02)
+	var rot := 0.0
+	if state == State.ATTACK and attack_name == "slam":
+		if attack_step == 0:
+			sq = Vector2(1.1, 0.88)
+		elif not is_on_floor():
+			sq = Vector2(0.92, 1.1)
+	if state == State.ATTACK and attack_name == "punch":
+		rot = 0.1 if attack_step > 0 else -0.08
 	if is_vulnerable():
-		crouch = 14.0
-	var top := -112.0 + crouch
-	set_core_glow(Vector2(-20, top + 40), 30.0 if not is_vulnerable() else 50.0, 0.5 if not is_vulnerable() else 1.0)
+		sq = Vector2(1.08, 0.88)
+		rot = -0.08
+	sprite.pose(facing, Vector2.ZERO, rot * facing, sq)
+	var top := -140.0 * sq.y
+	# brilho: lanterna (frente) ou frasco rachado (vulneravel)
+	if is_vulnerable():
+		set_core_glow(Vector2(-22, top + 60), 50.0, 1.0)
+	else:
+		set_core_glow(Vector2(-30, -40), 30.0, 0.6)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	# Vapor das válvulas do tanque
-	Art.puff(self, Vector2(-30, top + 2), anim_t * 1.3, 4, -1.0, Color(0.7, 0.95, 0.7))
+	# Vapor verde escapando da mascara
+	Art.puff(self, Vector2(-6, top + 8), anim_t * 1.3, 4, -1.0, Color(0.7, 0.95, 0.7))
 
-	# Tanque de pressão nas costas
-	Art.cylinder(self, Rect2(-40, top + 6, 22, 56), brass.darkened(0.15))
-	draw_rect(Rect2(-40, top + 20, 22, 3), Art.OUTLINE)
-	draw_rect(Rect2(-40, top + 44, 22, 3), Art.OUTLINE)
-	Art.rect(self, Rect2(-34, top - 2, 10, 8), steel.darkened(0.3))
-	# Tubo do tanque até a máscara
-	draw_polyline(PackedVector2Array([Vector2(-22, top + 14), Vector2(-8, top + 6), Vector2(6, top + 16)]), Art.OUTLINE, 6.0)
-	draw_polyline(PackedVector2Array([Vector2(-22, top + 14), Vector2(-8, top + 6), Vector2(6, top + 16)]), Color(0.3, 0.3, 0.3), 3.0)
-
-	# Pernas com botas de pressão
-	for side in [-1, 1]:
-		var hip := Vector2(side * 10, top + 74)
-		var foot := Vector2(side * 14, -10)
-		Art.limb(self, hip, foot, 9.0, tint(Color(0.25, 0.22, 0.24)))
-		Art.rect(self, Rect2(foot + Vector2(-12, -6), Vector2(24, 16)), brass)
-		draw_rect(Rect2(foot + Vector2(-12, 6), Vector2(24, 4)), Art.OUTLINE)
-		Art.cylinder(self, Rect2(foot + Vector2(-16, -14), Vector2(6, 14)), steel.darkened(0.2))
-
-	# Casaco longo de alquimista
-	Art.poly(self, PackedVector2Array([Vector2(-20, top + 14), Vector2(22, top + 14), Vector2(28, top + 84), Vector2(14, top + 92), Vector2(-24, top + 88)]), coat)
-	draw_colored_polygon(PackedVector2Array([Vector2(-18, top + 16), Vector2(-10, top + 16), Vector2(-14, top + 86), Vector2(-22, top + 86)]), coat.lightened(0.15))
-	# Bandoleira de frascos brilhantes
-	draw_line(Vector2(-16, top + 18), Vector2(22, top + 70), Art.OUTLINE, 7.0)
-	draw_line(Vector2(-16, top + 18), Vector2(22, top + 70), leather, 4.0)
-	var colors := [elixir, Color(0.8, 0.45, 1.0), Color(1.0, 0.55, 0.2), elixir]
-	for k in 4:
-		var fp := Vector2(-10, top + 26).lerp(Vector2(18, top + 64), k / 3.0)
-		Art.rect(self, Rect2(fp + Vector2(-3, -6), Vector2(7, 10)), colors[k].darkened(0.1))
-		draw_rect(Rect2(fp + Vector2(-2, -5), Vector2(2, 4)), Color(1, 1, 1, 0.8))
-		draw_rect(Rect2(fp + Vector2(-1, -9), Vector2(3, 3)), leather)
-	Art.rect(self, Rect2(-22, top + 70, 48, 6), leather.darkened(0.2))
-
-	# Manômetro no peito
-	var gauge := Vector2(12, top + 34)
-	Art.circle(self, gauge, 8.0, brass)
-	draw_circle(gauge, 6.0, Color(0.9, 0.86, 0.75))
-	var pressure := 0.15 if is_vulnerable() else (0.92 if state == State.ATTACK else 0.5 + 0.1 * sin(anim_t * 3.0))
-	var na := lerpf(PI * 0.8, PI * 2.2, pressure)
-	draw_line(gauge, gauge + Vector2(cos(na), sin(na)) * 5.0, Palette.BLOOD, 2.0)
-
-	# Cabeça: capuz de couro + máscara de gás
-	var head := Vector2(4, top + 2)
-	Art.circle(self, head, 13.0, leather.darkened(0.3))
-	Art.poly(self, PackedVector2Array([head + Vector2(-4, -6), head + Vector2(14, -8), head + Vector2(18, 6), head + Vector2(10, 14), head + Vector2(-2, 10)]), tint(Color(0.32, 0.3, 0.3)))
-	var lens := elixir if not is_vulnerable() else Color(0.4, 0.45, 0.4)
-	Art.circle(self, head + Vector2(6, -2), 4.0, brass)
-	draw_circle(head + Vector2(6, -2), 2.5, lens)
-	Art.circle(self, head + Vector2(14, 0), 3.5, brass)
-	draw_circle(head + Vector2(14, 0), 2.0, lens)
-	Art.cylinder(self, Rect2(head + Vector2(8, 8), Vector2(10, 8)), steel.darkened(0.25))
-	# Cartola curta de alquimista com óculos
-	Art.rect(self, Rect2(head + Vector2(-14, -16), Vector2(30, 4)), Color(0.14, 0.12, 0.12))
-	Art.rect(self, Rect2(head + Vector2(-8, -30), Vector2(20, 15)), Color(0.14, 0.12, 0.12))
-	Art.circle(self, head + Vector2(-2, -20), 3.0, brass)
-	Art.circle(self, head + Vector2(6, -20), 3.0, brass)
-
-	# Frasco exposto/rachado quando vulnerável
+	# Frasco exposto/rachado quando vulneravel
 	if is_vulnerable():
-		Art.circle(self, Vector2(-20, top + 40), 9.0, elixir)
-		draw_circle(Vector2(-20, top + 40), 5.0, Color(0.9, 1, 0.9))
-		Art.puff(self, Vector2(-20, top + 30), anim_t * 2.0, 4, 1.0, Color(0.6, 1.0, 0.6))
+		Art.circle(self, Vector2(-22, top + 60), 9.0, elixir)
+		draw_circle(Vector2(-22, top + 60), 5.0, Color(0.9, 1, 0.9))
+		Art.puff(self, Vector2(-22, top + 50), anim_t * 2.0, 4, 1.0, Color(0.6, 1.0, 0.6))
 
-	# Bicos de vapor alquímico (aviso de jato alto/baixo)
+	# Bicos de vapor alquimico (aviso de jato alto/baixo)
 	if state == State.ATTACK and attack_name == "steam" and attack_step == 1:
 		var y := -74.0 if _volley_high else -18.0
 		var r := 9.0 + sin(anim_t * 40.0) * 3.0
+		Art.rect(self, Rect2(30, y - 5, 14, 10), brass.darkened(0.2))
 		draw_circle(Vector2(56, y), r + 3.0, Color(elixir, 0.35))
 		draw_circle(Vector2(56, y), r, Color(0.85, 1.0, 0.8, 0.85))
-	for ny in [-74.0, -18.0]:
-		Art.rect(self, Rect2(30, ny - 5, 14, 10), brass.darkened(0.2))
 
-	# Braço-pistão (manopla)
-	var arm_len := 20.0
+	# Braco-pistao: so aparece no soco (ou preso no chao)
+	var arm_len := -1.0
 	if state == State.ATTACK and attack_name == "punch":
 		arm_len = 6.0 if attack_step == 0 else 20.0 + 200.0 * _punch_ext
-	elif state == State.VULNERABLE and attack_name == "punch":
+	elif is_vulnerable() and attack_name == "punch":
 		arm_len = 120.0
-	var ay := top + 46.0
-	Art.circle(self, Vector2(22, ay - 4), 9.0, brass)
-	Art.rect(self, Rect2(26, ay - 5, arm_len, 10), steel)
-	draw_rect(Rect2(26, ay - 5, arm_len, 3), steel.lightened(0.3))
-	var fist := Rect2(26 + arm_len, ay - 12, 22, 24)
-	Art.rect(self, fist, brass.darkened(0.1))
-	draw_rect(Rect2(fist.position + Vector2(2, 2), Vector2(4, 20)), brass.lightened(0.2))
-	Art.rivets(self, fist.position + Vector2(16, 4), fist.position + Vector2(16, 20), 3, Art.OUTLINE)
+	if arm_len >= 0.0:
+		var ay := -66.0
+		Art.circle(self, Vector2(18, ay - 4), 9.0, brass)
+		Art.rect(self, Rect2(22, ay - 5, arm_len, 10), steel)
+		draw_rect(Rect2(22, ay - 5, arm_len, 3), steel.lightened(0.3))
+		var fist := Rect2(22 + arm_len, ay - 12, 22, 24)
+		Art.rect(self, fist, brass.darkened(0.1))
+		draw_rect(Rect2(fist.position + Vector2(2, 2), Vector2(4, 20)), brass.lightened(0.2))
+		Art.rivets(self, fist.position + Vector2(16, 4), fist.position + Vector2(16, 20), 3, Art.OUTLINE)
 
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_vulnerable_marks(Vector2(0, top - 44))
+	draw_vulnerable_marks(Vector2(0, top - 20))

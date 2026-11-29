@@ -12,6 +12,11 @@ func _ready() -> void:
 	var dim := UIStyle.full_rect(ColorRect.new())
 	dim.color = Color(0, 0, 0, 0.45)
 	add_child(dim)
+	# A irmã à esquerda, Kaelen à direita olhando para ela
+	var sister := Art.portrait("brittany_portrait", Vector2(40, 700), 3.0)
+	sister.modulate = Color(0.85, 0.8, 0.8, 0.9)
+	add_child(sister)
+	add_child(Art.portrait("kaelen_portrait", Vector2(1280 - 40 - 89 * 3, 700), 3.0, true))
 	var v := VBoxContainer.new()
 	UIStyle.full_rect(v)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

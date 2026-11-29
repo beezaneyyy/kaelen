@@ -1,5 +1,6 @@
 extends Enemy
-## Caldeira sentinela: estacionaria, dispara bolas de fogo em Kaelen.
+## Atirador estacionario (fanatico com tocha / soldado da nobreza com
+## mosquete): mira e dispara projeteis em brasa em Kaelen.
 
 const FIRE_INTERVAL := 2.4
 const RANGE := 540.0
@@ -10,13 +11,13 @@ var _glow: Sprite2D
 
 
 func _setup() -> void:
+	if skin == "":
+		skin = "enemy_fanatico"
 	max_hp = 4
-	hp = max_hp
-	body_size = Vector2(34, 40)
+	body_size = Vector2(24, 52)
 
 
 func _ready() -> void:
-	body_size = Vector2(34, 40)
 	super._ready()
 	_glow = Art.glow(26.0, Palette.EMBER, 1.0)
 	add_child(_glow)
@@ -44,7 +45,7 @@ func _physics_process(delta: float) -> void:
 
 func _fire(p: Node2D) -> void:
 	var b := Projectile.new()
-	var origin := global_position + Vector2(_facing * 18, -26)
+	var origin := global_position + _muzzle()
 	b.position = origin
 	b.velocity = (p.global_position + Vector2(0, -22) - origin).normalized() * 270.0
 	b.damage = 12
@@ -53,28 +54,22 @@ func _fire(p: Node2D) -> void:
 	Sfx.play("fire", -8.0)
 
 
+## Ponta da arma: tocha erguida (fanatico) ou cano do mosquete (soldado).
+func _muzzle() -> Vector2:
+	if skin == "enemy_soldado":
+		return Vector2(_facing * 26, -36)
+	return Vector2(_facing * 14, -54)
+
+
 func _draw() -> void:
-	var body := flash_color(Color(0.5, 0.26, 0.12))
-	var iron := flash_color(Color(0.3, 0.29, 0.3))
-	var brass := Color(0.85, 0.62, 0.25)
 	var charge := _charging > 0.0
 	var heat := 1.0 if charge else 0.45 + 0.15 * sin(anim_t * 4.0)
-	_glow.position = Vector2(_facing * 20, -26)
-	_glow.modulate = Color(1.0 * heat, 0.5 * heat, 0.15 * heat, 1)
-	Art.puff(self, Vector2(-6, -60), anim_t, 3, 1.0, Color(0.25, 0.22, 0.22))
-	# pernas
-	Art.limb(self, Vector2(-10, -8), Vector2(-14, 0), 3.0, iron)
-	Art.limb(self, Vector2(10, -8), Vector2(14, 0), 3.0, iron)
-	# caldeira com cúpula
-	Art.cylinder(self, Rect2(-16, -42, 32, 36), body)
-	Art.poly(self, PackedVector2Array([Vector2(-16, -42), Vector2(-10, -50), Vector2(10, -50), Vector2(16, -42)]), body.darkened(0.15))
-	Art.cylinder(self, Rect2(-9, -60, 8, 12), iron)
-	draw_rect(Rect2(-17, -30, 34, 3), Art.OUTLINE)
-	Art.rivets(self, Vector2(-13, -29), Vector2(13, -29), 5, brass)
-	# canhão / boca da fornalha
-	var mx := _facing * 14.0
-	Art.rect(self, Rect2(mx - 6 + _facing * 6, -32, 12, 12), iron)
-	draw_rect(Rect2(mx - 4 + _facing * 8, -30, 8, 8), Color(1.0, 0.45, 0.1).lerp(Color(1, 0.95, 0.6), heat - 0.3))
-	# manômetro
-	Art.circle(self, Vector2(-_facing * 6, -16), 4.0, brass)
-	draw_circle(Vector2(-_facing * 6, -16), 2.5, Color(0.9, 0.86, 0.75))
+	_glow.position = _muzzle()
+	_glow.modulate = Color(1.0 * heat, 0.4 * heat, 0.15 * heat, 1)
+	var recoil := -2.0 * _facing if charge else 0.0
+	sprite.pose(_facing, Vector2(recoil, 0), (-0.06 if charge else 0.0) * _facing, Vector2(1.0, 1.0 + sin(anim_t * 2.5) * 0.02))
+	if charge:
+		var m := _muzzle()
+		var r := 4.0 + (0.45 - _charging) * 12.0
+		draw_circle(m, r + 2.0, Color(1.0, 0.35, 0.1, 0.35))
+		draw_circle(m, r, Color(1.0, 0.85, 0.5, 0.9))

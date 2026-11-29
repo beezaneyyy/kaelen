@@ -12,7 +12,9 @@ extends Node2D
 ##   B  barreira reforcada (destruir com IMPACTO)
 ##   M  cortina de fumaca toxica (atravessar com ESCUDO)
 ##   S  respiradouro de vapor (perigo temporizado)
-##   r  rato de mina            w  espectro de fuligem    t  caldeira sentinela
+##   r  inimigo terrestre (rato, minerador, operario, infectado)
+##   w  inimigo flutuante (mulher contaminada, cultista)
+##   t  atirador (fanatico, soldado da nobreza)
 ##   C  checkpoint              X  saida                  P  inicio do jogador
 ##   ?  placa com dica          l  lampiao (luz)          K  posicao do chefe
 
@@ -30,6 +32,8 @@ var stage_title := ""
 var stage_subtitle := ""
 var stage_chapter := ""
 var theme_id := 0  # 0 minas, 1 fundicao, 2 telhados, 3 westminster
+## Fundo pintado (assets/backgrounds); -1 usa o do tema. 4 = laboratorio do Alquimista.
+var background_id := -1
 var music := "ambient"
 var hints := {}  # "x,y" -> texto
 var darkness := Color(0.62, 0.58, 0.55)
@@ -63,7 +67,7 @@ func _ready() -> void:
 	world = view.world
 
 	var bg := preload("res://scripts/levels/background.gd").new()
-	bg.theme_id = theme_id
+	bg.theme_id = theme_id if background_id < 0 else background_id
 	world.add_child(bg)
 	var modulate_node := CanvasModulate.new()
 	modulate_node.color = darkness
@@ -104,11 +108,11 @@ func _ready() -> void:
 					sign_node.position = cell_pos
 					world.add_child(sign_node)
 				"r":
-					_spawn(RAT_SCENE, cell_pos)
+					_spawn(RAT_SCENE, cell_pos, _skin("r", x))
 				"w":
-					_spawn(WISP_SCENE, cell_pos + Vector2(0, -16))
+					_spawn(WISP_SCENE, cell_pos + Vector2(0, -16), _skin("w", x))
 				"t":
-					_spawn(TURRET_SCENE, cell_pos)
+					_spawn(TURRET_SCENE, cell_pos, _skin("t", x))
 				"|", "B", "M":
 					if not merged_specials.has(Vector2i(x, y)):
 						_build_column(x, y, c, merged_specials)
@@ -136,9 +140,25 @@ func _ready() -> void:
 	_post_build()
 
 
-func _spawn(scene: PackedScene, pos: Vector2) -> Node:
+## Visual de cada inimigo conforme o mapa (Direcao de Arte: cada fase tem
+## seu elenco). Alterna variantes pela coluna para misturar os tipos.
+const SKINS := {
+	"r": [["enemy_rato", "enemy_rato", "enemy_minerador"], ["enemy_operario", "enemy_minerador"], ["enemy_infectado", "enemy_operario"], ["enemy_infectado"]],
+	"w": [["enemy_mulher"], ["enemy_mulher"], ["enemy_cultista", "enemy_mulher"], ["enemy_cultista"]],
+	"t": [["enemy_fanatico"], ["enemy_fanatico"], ["enemy_soldado"], ["enemy_soldado"]],
+}
+
+
+func _skin(kind: String, x: int) -> String:
+	var opts: Array = SKINS[kind][clampi(theme_id, 0, 3)]
+	return opts[x % opts.size()]
+
+
+func _spawn(scene: PackedScene, pos: Vector2, skin := "") -> Node:
 	var n := scene.instantiate()
 	n.position = pos
+	if skin != "":
+		n.skin = skin
 	world.add_child(n)
 	return n
 

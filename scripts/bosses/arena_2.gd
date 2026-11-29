@@ -7,6 +7,7 @@ func _configure() -> void:
 	stage_title = "Mestre Corvin"
 	stage_subtitle = "O Alquimista da Pressão — engarrafou a fumaça e chamou de progresso."
 	theme_id = 1
+	background_id = 4
 	darkness = Color(1, 1, 1)
 	music = "boss"
 	boss_scene = preload("res://scenes/bosses/boss_pressure.tscn")

@@ -25,6 +25,12 @@ func _ready() -> void:
 	var dim := UIStyle.full_rect(ColorRect.new())
 	dim.color = Color(0, 0, 0, 0.5)
 	add_child(dim)
+	# O Amor: os irmãos juntos. O Sacrifício: Kaelen sozinho.
+	if choice == "love":
+		add_child(Art.portrait("brittany_portrait", Vector2(1280 - 40 - 44 * 3, 700), 3.0, true))
+		add_child(Art.portrait("kaelen_portrait", Vector2(1280 - 60 - 44 * 3 - 89 * 3, 700), 3.0))
+	else:
+		add_child(Art.portrait("kaelen_portrait", Vector2(40, 700), 3.0))
 	var v := VBoxContainer.new()
 	UIStyle.full_rect(v)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -1,7 +1,8 @@
 class_name Player
 extends CharacterBody2D
 ## Kaelen: movimento, pulo, ataque com a foice mecanica e as tres habilidades
-## (Dash / Impacto / Escudo). Desenhado com formas geometricas em _draw().
+## (Dash / Impacto / Escudo). Sprite pixel art (CharSprite) animado por pose;
+## efeitos (golpe, escudo, rastro) desenhados em _draw().
 ## A origem do no fica nos pes do personagem.
 
 signal hp_changed(hp: int, max_hp: int)
@@ -71,9 +72,7 @@ var _body_shape: RectangleShape2D
 var _trail: CPUParticles2D
 var _shield_particles: CPUParticles2D
 var _filter_glow: Sprite2D
-const SCARF_POINTS := 6
-var _scarf: PackedVector2Array = PackedVector2Array()
-var _neck_local := Vector2(0, -36)
+var _sprite: CharSprite
 
 
 func _ready() -> void:
@@ -133,8 +132,8 @@ func _ready() -> void:
 	add_child(_shield_particles)
 	_filter_glow = Art.glow(7.0, Palette.EMBER, 0.6)
 	add_child(_filter_glow)
-	for i in SCARF_POINTS:
-		_scarf.append(global_position + Vector2(-i * 5.0, -36.0))
+	_sprite = CharSprite.make("kaelen")
+	add_child(_sprite)
 
 	respawn_point = global_position
 	hp_changed.emit(hp, max_hp)
@@ -213,7 +212,6 @@ func _process(delta: float) -> void:
 	if camera:
 		_shake = move_toward(_shake, 0.0, delta * 40.0)
 		camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-	_update_scarf(delta)
 	if invuln_timer > 0.0 and not dead:
 		modulate.a = 0.35 if int(invuln_timer * 20.0) % 2 == 0 else 1.0
 	else:
@@ -454,162 +452,66 @@ func _update_anim(delta: float) -> void:
 		anim_time += delta
 
 
-func _update_scarf(delta: float) -> void:
-	if _scarf.is_empty():
-		return
-	var anchor := global_position + Vector2(_neck_local.x * facing, _neck_local.y)
-	_scarf[0] = anchor
-	var t := Time.get_ticks_msec() / 1000.0
-	var wind := Vector2(-facing * 40.0 - velocity.x * 0.25, -velocity.y * 0.08 + 18.0)
-	for i in range(1, _scarf.size()):
-		var target := _scarf[i] + wind * delta + Vector2(0, sin(t * 9.0 + i * 0.9) * 22.0 * delta)
-		var dir := (target - _scarf[i - 1])
-		if dir.length() < 0.01:
-			dir = Vector2(-facing, 0)
-		_scarf[i] = _scarf[i - 1] + dir.normalized() * 5.0
-
-
-func _limb(a: Vector2, b: Vector2, w: float, col: Color) -> void:
-	draw_line(a, b, Art.OUTLINE, w + 4.0)
-	draw_line(a, b, col, w)
-
-
 func _draw() -> void:
-	var o := Art.OUTLINE
-	var coat := Color(0.36, 0.44, 0.56)
-	var coat_shadow := Color(0.24, 0.29, 0.38)
-	var coat_light := Color(0.58, 0.68, 0.8)
-	var pants := Color(0.42, 0.3, 0.22)
-	var boots := Color(0.26, 0.18, 0.14)
-	var iron := Color(0.52, 0.53, 0.58)
-	var brass := Color(0.82, 0.6, 0.24)
-	var scarf := Color(0.95, 0.22, 0.14)
-	var bob := 0.0
-	var leg_a := 0.0
-	var lean := 0.0
-	var tail := 0.0
-	var scythe_angle := 0.35
-	var pivot := Vector2(8, -26)
-
+	var t := anim_time
+	var pos := Vector2.ZERO
+	var rot := 0.0
+	var sq := Vector2.ONE
+	var piv := Vector2(10, -30)
 	match anim:
 		"idle":
-			bob = roundf(sin(anim_time * 3.0) * 1.0) * 2.0 * 0.5
-			tail = sin(anim_time * 2.0) * 1.5
+			sq = Vector2(1.0, 1.0 + sin(t * 3.0) * 0.025)
 		"run":
-			leg_a = sin(anim_time * 15.0) * 0.75
-			bob = -absf(sin(anim_time * 15.0)) * 2.0
-			lean = 0.14
-			tail = 5.0 + sin(anim_time * 15.0) * 2.0
+			pos.y = -roundf(absf(sin(t * 15.0)) * 2.0) * 2.0
+			rot = 0.07 * facing
 		"jump":
-			leg_a = 0.5
-			tail = -3.0
+			sq = Vector2(0.9, 1.1)
 		"fall":
-			leg_a = -0.35
-			tail = 6.0
+			sq = Vector2(1.05, 0.96)
 		"dash":
-			lean = 0.5
-			leg_a = 0.9
-			scythe_angle = 1.75
-			tail = 10.0
+			rot = 0.28 * facing
+			sq = Vector2(1.12, 0.92)
 		"attack":
 			var p := clampf(1.0 - attack_timer / ATTACK_TIME, 0.0, 1.0)
 			var e := 1.0 - pow(1.0 - minf(p * 1.6, 1.0), 3.0)
-			scythe_angle = lerpf(-1.3, 2.7, e)
-			lean = 0.18 * e
-			tail = 3.0
+			rot = lerpf(-0.18, 0.22, e) * facing
+			pos.x = 4.0 * e * facing
 		"impact":
 			if plunging:
-				scythe_angle = 3.0
-				leg_a = -0.2
-				tail = -6.0
+				rot = 0.45 * facing
+				sq = Vector2(0.92, 1.08)
 			else:
 				var ip := clampf(1.0 - impact_timer / IMPACT_TIME, 0.0, 1.0)
-				scythe_angle = lerpf(-0.8, 2.9, minf(ip * 3.0, 1.0))
-				bob = 4.0 if ip > 0.3 else 0.0
+				sq = Vector2(1.12, 0.86) if ip > 0.3 else Vector2(0.94, 1.06)
 		"hurt":
-			lean = -0.3
-			scythe_angle = -0.4
+			rot = -0.25 * facing
 		"dead":
-			lean = -1.45
-			bob = 16.0
-			scythe_angle = 2.2
-
-	# Cachecol (simulado em coordenadas do mundo, desenhado antes do corpo)
-	if _scarf.size() > 1 and anim != "dead":
-		var pts := PackedVector2Array()
-		for q in _scarf:
-			pts.append(to_local(q))
-		draw_polyline(pts, o, 7.0)
-		draw_polyline(pts, scarf, 4.0)
-		draw_rect(Rect2(pts[pts.size() - 1] - Vector2(2, 2), Vector2(4, 6)), scarf.darkened(0.2))
-
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-
-	# Rastro do dash (imagens residuais em brasa)
-	if anim == "dash":
-		for i in range(1, 4):
-			draw_rect(Rect2(-10 - i * 16, -42, 18, 38), Color(1.0, 0.45, 0.1, 0.3 - i * 0.08))
-
-	var hip := Vector2(0, -18 + bob)
-	var foot_back := hip + Vector2(sin(-leg_a) * 14.0, cos(leg_a) * 16.0 - bob + 2.0)
-	var foot_front := hip + Vector2(sin(leg_a) * 14.0, cos(leg_a) * 16.0 - bob + 2.0)
-	# Perna de tras
-	_limb(hip + Vector2(-2, 0), foot_back, 4.0, pants.darkened(0.35))
-	draw_rect(Rect2(foot_back + Vector2(-3, -3), Vector2(9, 4)), boots.darkened(0.3))
-
-	# Tronco (inclinado)
-	draw_set_transform(hip, lean * facing, Vector2(facing, 1))
-	# braco de tras
-	_limb(Vector2(-3, -18), Vector2(-7, -6), 4.0, coat_shadow)
-	# aba traseira do casaco
-	Art.poly(self, PackedVector2Array([Vector2(-9, -2), Vector2(0, -2), Vector2(-3, 12), Vector2(-12 - tail, 10 + tail * 0.2)]), coat_shadow)
-	# corpo do casaco
-	Art.poly(self, PackedVector2Array([Vector2(-8, -24), Vector2(6, -24), Vector2(9, 0), Vector2(7, 9), Vector2(1, 9), Vector2(-9, 0)]), coat)
-	draw_rect(Rect2(-6, -22, 3, 20), coat_light)  # luz na borda
-	draw_line(Vector2(2, -22), Vector2(4, 8), coat_shadow, 2.0)  # abertura do casaco
-	# cinto e fivela
-	draw_rect(Rect2(-9, -6, 18, 4), Color(0.16, 0.1, 0.07))
-	draw_rect(Rect2(1, -7, 5, 6), brass)
-	draw_rect(Rect2(2, -6, 3, 4), Color(0.16, 0.1, 0.07))
-	# ombreira de ferro
-	Art.poly(self, PackedVector2Array([Vector2(-1, -25), Vector2(9, -24), Vector2(10, -18), Vector2(0, -18)]), iron)
-	draw_rect(Rect2(1, -24, 6, 2), iron.lightened(0.3))
-	# cabeca: capuz, rosto, oculos e respirador
-	Art.circle(self, Vector2(0, -31), 7.5, Color(0.3, 0.27, 0.3))
-	draw_rect(Rect2(1, -35, 7, 9), Color(0.78, 0.57, 0.43))
-	draw_rect(Rect2(-6, -36, 15, 4), Color(0.12, 0.1, 0.1))
-	draw_rect(Rect2(-5, -35, 15, 2), brass.darkened(0.2))
-	Art.circle(self, Vector2(6, -34), 2.5, Color(1.0, 0.75, 0.3))
-	draw_rect(Rect2(5, -35, 2, 1), Color(1, 1, 0.9))
-	Art.rect(self, Rect2(3, -30, 9, 6), iron)
-	draw_rect(Rect2(4, -30, 7, 2), iron.lightened(0.3))
-	Art.circle(self, Vector2(11, -24), 3.0, iron.darkened(0.25))
-	draw_circle(Vector2(11, -24), 1.6, Color(1.0, 0.55, 0.15))
-	_neck_local = hip + Vector2(-2, -24).rotated(lean)
-	var can := hip + Vector2(11, -24).rotated(lean)
-	_filter_glow.position = Vector2(can.x * facing, can.y)
+			rot = -PI / 2.0 * facing
+			pos.y = -6.0
+	_sprite.pose(facing, pos, rot, sq)
+	_sprite.flash = 1.0 if hurt_timer > 0.0 and int(hurt_timer * 30.0) % 2 == 0 else 0.0
+	_filter_glow.position = Vector2(8 * facing, -52) + pos
 	_filter_glow.visible = anim != "dead"
 
-	# Perna da frente (desenhada por cima do casaco)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
-	_limb(hip + Vector2(2, 0), foot_front, 4.0, pants)
-	draw_rect(Rect2(foot_front + Vector2(-3, -3), Vector2(9, 4)), boots)
-	draw_rect(Rect2(foot_front + Vector2(-3, -3), Vector2(9, 1)), boots.lightened(0.25))
-
-	# Foice mecanica + braco da frente
-	var piv := pivot + Vector2(0, bob)
-	_draw_scythe(piv, scythe_angle)
-	_limb(Vector2(2, -38 + bob).rotated(0.0), piv, 4.0, coat)
-	Art.circle(self, piv, 2.5, Color(0.16, 0.12, 0.1))
+	# Rastro do dash: imagens residuais em brasa
+	if anim == "dash":
+		var tex := _sprite.texture
+		var sz := tex.get_size() * Art.PX
+		for i in range(1, 4):
+			draw_set_transform(Vector2(-i * 18.0 * facing, 0), 0.0, Vector2(facing * _sprite.native_dir, 1))
+			draw_texture_rect(tex, Rect2(Vector2(-sz.x / 2.0, -sz.y), sz), false, Color(1.0, 0.45, 0.1, 0.4 - i * 0.1))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
 	if anim == "attack":
 		var p2 := clampf(1.0 - attack_timer / ATTACK_TIME, 0.0, 1.0)
 		if p2 < 0.8:
+			var e2 := 1.0 - pow(1.0 - minf(p2 * 1.6, 1.0), 3.0)
 			var a0 := -PI / 2.0 - 1.3
-			var a1 := -PI / 2.0 + scythe_angle
+			var a1 := -PI / 2.0 + lerpf(-1.3, 2.7, e2)
 			var fade := 1.0 - p2
-			draw_arc(piv, 49.0, a0 + 0.9 * p2, a1, 20, Color(0.85, 0.3, 0.06, fade), 8.0)
-			draw_arc(piv, 51.0, a0 + 1.2 * p2, a1, 20, Color(1.0, 0.75, 0.35, fade), 4.0)
-			draw_arc(piv, 53.0, a0 + 1.5 * p2, a1, 20, Color(1.0, 0.97, 0.85, fade), 2.0)
+			draw_arc(piv, 49.0, a0 + 0.9 * p2, a1, 20, Color(0.85, 0.2, 0.12, fade), 8.0)
+			draw_arc(piv, 51.0, a0 + 1.2 * p2, a1, 20, Color(0.89, 0.23, 0.19, fade), 4.0)
+			draw_arc(piv, 53.0, a0 + 1.5 * p2, a1, 20, Color(1.0, 0.9, 0.8, fade), 2.0)
 	if anim == "impact" and not plunging and impact_done:
 		var r := (IMPACT_TIME - impact_timer) * 320.0
 		var fade := clampf(impact_timer * 3.0, 0.0, 1.0)
@@ -622,36 +524,9 @@ func _draw() -> void:
 		var a := 0.35 + 0.1 * sin(anim_time * 10.0)
 		if shield_flash > 0.0:
 			a = 0.85
-		draw_circle(Vector2(0, -24), 40.0, Color(0.35, 0.33, 0.42, a * 0.55))
+		draw_circle(Vector2(0, -30), 44.0, Color(0.35, 0.33, 0.42, a * 0.55))
 		for i in 3:
 			var ang := anim_time * 3.0 + i * TAU / 3.0
-			draw_arc(Vector2(0, -24), 38.0, ang, ang + 1.4, 10, Color(0.85, 0.82, 0.95, a + 0.25), 3.0)
+			draw_arc(Vector2(0, -30), 42.0, ang, ang + 1.4, 10, Color(0.85, 0.82, 0.95, a + 0.25), 3.0)
 		if shield_timer < 0.8 and int(shield_timer * 12.0) % 2 == 0:
-			draw_arc(Vector2(0, -24), 44.0, 0.0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)
-
-
-func _draw_scythe(pivot: Vector2, a: float) -> void:
-	var d := Vector2(sin(a), -cos(a))
-	var b := Vector2(cos(a), sin(a))
-	var tip := pivot + d * 36.0
-	var base := pivot - d * 16.0
-	draw_line(base, tip, Art.OUTLINE, 7.0)
-	draw_line(base, tip, Color(0.4, 0.25, 0.13), 3.0)
-	for k in [0.15, 0.55]:
-		var ring := base.lerp(tip, k)
-		draw_line(ring - d * 2.0, ring + d * 2.0, Color(0.82, 0.6, 0.24), 5.0)
-	# engrenagem do mecanismo
-	var gear := pivot + d * 22.0
-	Art.circle(self, gear, 4.0, Color(0.45, 0.45, 0.5))
-	draw_circle(gear, 1.5, Color(0.15, 0.12, 0.1))
-	var blade := PackedVector2Array([
-		tip - d * 3.0,
-		tip + b * 10.0 + d * 6.0,
-		tip + b * 24.0 + d * 4.0,
-		tip + b * 34.0 - d * 7.0,
-		tip + b * 20.0 - d * 1.0,
-		tip + b * 6.0 - d * 3.0,
-	])
-	Art.poly(self, blade, Color(0.72, 0.74, 0.8))
-	draw_polyline(PackedVector2Array([tip + b * 10.0 + d * 4.0, tip + b * 24.0 + d * 2.0]), Color(0.95, 0.97, 1.0), 2.0)
-	draw_polyline(PackedVector2Array([tip + b * 6.0 - d * 3.0, tip + b * 20.0 - d * 1.0, tip + b * 34.0 - d * 7.0]), Palette.EMBER, 2.0)
+			draw_arc(Vector2(0, -30), 48.0, 0.0, TAU, 32, Color(1, 1, 1, 0.5), 2.0)

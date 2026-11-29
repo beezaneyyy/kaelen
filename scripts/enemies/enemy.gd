@@ -10,12 +10,16 @@ var flash := 0.0
 var dead := false
 var anim_t := 0.0
 var contact: DamageArea
+## Nome do sprite em assets/sprites (definido pela fase antes de entrar na cena).
+var skin := ""
+var sprite: CharSprite
 
 
 func _ready() -> void:
 	add_to_group("enemy")
 	collision_layer = 4
 	collision_mask = 1 | 8 | 32
+	_setup()
 	hp = max_hp
 	anim_t = randf() * 10.0
 	var cs := CollisionShape2D.new()
@@ -26,7 +30,9 @@ func _ready() -> void:
 	add_child(cs)
 	contact = DamageArea.make_rect(body_size, Vector2(0, -body_size.y / 2.0), contact_damage)
 	add_child(contact)
-	_setup()
+	if skin != "":
+		sprite = CharSprite.make(skin)
+		add_child(sprite)
 
 
 func _setup() -> void:
@@ -36,6 +42,8 @@ func _setup() -> void:
 func _process(delta: float) -> void:
 	anim_t += delta
 	flash = maxf(flash - delta, 0.0)
+	if sprite:
+		sprite.flash = 1.0 if flash > 0.0 else 0.0
 	queue_redraw()
 
 

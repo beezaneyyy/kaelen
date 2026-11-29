@@ -19,6 +19,7 @@ func _setup() -> void:
 	ability_key = "shield"
 	max_hp = 40
 	body_size = Vector2(60, 112)
+	sprite_name = "boss_whitmore"
 	contact_damage = 15
 	collision_mask = 0
 	glow_color = Color(0.75, 0.3, 1.0)
@@ -138,6 +139,7 @@ func _attack_update(delta: float) -> void:
 				var count := 3 if phase2 else 2
 				for i in count:
 					var w := WISP_SCENE.instantiate()
+					w.skin = "enemy_cultista"
 					w.position = Vector2(randf_range(arena_left + 100.0, arena_right - 100.0), 160.0 + randf() * 80.0)
 					get_parent().add_child(w)
 					Effects.smoke_puff(get_parent(), w.position, 12, 10.0)
@@ -165,72 +167,37 @@ func _draw() -> void:
 		var a := 0.2 + 0.2 * sin(anim_t * 30.0)
 		draw_rect(Rect2(-34, 0, 68, h), Color(0.7, 0.2, 0.9, a * 0.6))
 		draw_rect(Rect2(-4, 0, 8, h), Color(0.9, 0.5, 1.0, a + 0.3))
-	var coat := tint(Color(0.2, 0.17, 0.26))
-	var coat_hi := tint(Color(0.34, 0.28, 0.42))
-	var skin := tint(Color(0.88, 0.84, 0.82))
-	var gold := Color(0.95, 0.75, 0.3)
 	var eye := Color(0.85, 0.45, 1.0) if not phase2 else Color(1.0, 0.35, 0.2)
 	glow_color = eye
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
 	if is_vulnerable():
-		set_core_glow(Vector2(0, -30), 50.0, 1.2)
-		# Caído: fraque rasgado, cartola tombada, bengala no chão
-		Art.poly(self, PackedVector2Array([Vector2(-54, 0), Vector2(-34, -30), Vector2(-4, -44), Vector2(26, -36), Vector2(50, 0)]), coat)
-		draw_colored_polygon(PackedVector2Array([Vector2(-30, -28), Vector2(-4, -40), Vector2(10, -36), Vector2(-10, -24)]), coat_hi)
-		Art.circle(self, Vector2(0, -24), 11.0, Color(0.8, 0.4, 1.0))
+		# Caido no chao: corpo tombado, coracao de carvao exposto
+		set_core_glow(Vector2(0, -24), 50.0, 1.2)
+		sprite.pose(facing, Vector2(0, -4), -PI / 2.0 * facing, Vector2(0.9, 0.9))
+		sprite.self_modulate = Color(0.8, 0.78, 0.8)
+		Art.circle(self, Vector2(0, -24), 11.0, Color(0.8, 0.4, 1.0) if not phase2 else eye)
 		draw_circle(Vector2(0, -24), 6.0, Color(0.97, 0.9, 1.0))
-		Art.circle(self, Vector2(32, -36), 10.0, skin)
-		Art.circle(self, Vector2(36, -38), 3.0, gold)
-		Art.rect(self, Rect2(-52, -18, 24, 16), Color(0.1, 0.09, 0.1))
-		Art.limb(self, Vector2(-20, -4), Vector2(30, -2), 2.0, Color(0.15, 0.12, 0.12))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_vulnerable_marks(Vector2(0, -72))
 		return
-	set_core_glow(Vector2(30, -70), 26.0, 0.9)
-	var sway := sin(anim_t * 4.0) * 5.0
-	# Pernas que se desfazem em fumaça
+	sprite.self_modulate = Color(1, 1, 1) if not phase2 else Color(1.15, 0.85, 0.85)
+	var casting := state == State.ATTACK and attack_name != "dive"
+	var hover := roundf(sin(anim_t * 2.0) * 2.0) * 2.0
+	var rot := sin(anim_t * 1.5) * 0.03
+	var sq := Vector2(1.0, 1.0)
+	if casting:
+		sq = Vector2(1.06, 1.04)
+	if state == State.ATTACK and attack_name == "dive":
+		sq = Vector2(0.9, 1.1)
+	sprite.pose(facing, Vector2(0, -8 + hover), rot, sq)
+	# brilho da bengala de cristal (mao estendida)
+	set_core_glow(Vector2(52, -92 + hover), 26.0 if not casting else 40.0, 0.9 if not casting else 1.3)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(facing, 1))
+	# Da cintura para baixo o corpo se desfaz em fumaca
 	for k in 6:
-		var y := -6.0 - k * 6.0
-		var r := 16.0 - k * 1.2 + sin(anim_t * 5.0 + k) * 2.0
-		draw_circle(Vector2(sin(anim_t * 3.0 + k) * 4.0, y), r, Color(0.16, 0.13, 0.2, 0.55))
-	# Fraque com caudas
-	var tails := PackedVector2Array([Vector2(-20, -60), Vector2(-28 - sway, -14), Vector2(-14, -24), Vector2(-6, -40)])
-	Art.poly(self, tails, coat.darkened(0.2))
-	Art.poly(self, PackedVector2Array([Vector2(-20, -100), Vector2(20, -100), Vector2(22, -50), Vector2(12, -40), Vector2(-14, -40), Vector2(-22, -56)]), coat)
-	draw_colored_polygon(PackedVector2Array([Vector2(-18, -98), Vector2(-10, -98), Vector2(-12, -44), Vector2(-20, -54)]), coat_hi)
-	# Colete, plastrom e corrente de relógio
-	Art.poly(self, PackedVector2Array([Vector2(-4, -100), Vector2(12, -100), Vector2(10, -50), Vector2(-2, -50)]), tint(Color(0.55, 0.15, 0.2)))
-	Art.poly(self, PackedVector2Array([Vector2(-2, -102), Vector2(10, -102), Vector2(6, -88), Vector2(2, -88)]), Color(0.95, 0.94, 0.9))
-	draw_polyline(PackedVector2Array([Vector2(0, -70), Vector2(6, -66), Vector2(10, -70)]), gold, 2.0)
-	for k in 3:
-		draw_rect(Rect2(3, -84 + k * 10, 2, 2), gold)
-	# Rosto pálido, bigode e monóculo
-	var face := Vector2(4, -112)
-	Art.circle(self, face, 11.0, skin)
-	draw_rect(Rect2(face + Vector2(-8, 6), Vector2(18, 4)), skin.darkened(0.12))
-	Art.poly(self, PackedVector2Array([face + Vector2(-2, 3), face + Vector2(14, 1), face + Vector2(18, 6), face + Vector2(6, 5), face + Vector2(-4, 7)]), Color(0.25, 0.22, 0.24))
-	draw_rect(Rect2(face + Vector2(-1, -3), Vector2(4, 3)), Art.OUTLINE)
-	draw_rect(Rect2(face + Vector2(0, -2), Vector2(2, 1)), eye)
-	Art.circle(self, face + Vector2(9, -2), 4.0, gold)
-	draw_circle(face + Vector2(9, -2), 2.5, eye)
-	draw_line(face + Vector2(9, 2), face + Vector2(6, 20), gold, 1.5)
-	# Cartola alta
-	Art.rect(self, Rect2(face + Vector2(-16, -14), Vector2(34, 5)), Color(0.08, 0.07, 0.09))
-	Art.rect(self, Rect2(face + Vector2(-10, -46), Vector2(22, 33)), Color(0.1, 0.09, 0.11))
-	draw_rect(Rect2(face + Vector2(-10, -20), Vector2(22, 4)), eye.darkened(0.3))
-	draw_rect(Rect2(face + Vector2(-8, -44), Vector2(3, 22)), Color(0.24, 0.22, 0.28))
-	Art.puff(self, face + Vector2(0, -48), anim_t * 1.2, 5, 0.6, Color(0.16, 0.13, 0.18))
-	# Braços: luvas brancas e bengala de cristal
-	var spread := 1.0 if (state == State.ATTACK and attack_name != "dive") else 0.3
-	var back_hand := Vector2(-20 - 26 * spread, -60 - 30 * spread)
-	Art.limb(self, Vector2(-16, -94), back_hand, 6.0, coat_hi)
-	Art.circle(self, back_hand, 4.0, Color(0.95, 0.94, 0.9))
-	var hand := Vector2(26 + 12 * spread, -66 - 20 * spread)
-	Art.limb(self, Vector2(16, -94), hand, 6.0, coat_hi)
-	Art.limb(self, hand + Vector2(0, -4), hand + Vector2(4, 50), 2.0, Color(0.12, 0.1, 0.1))
-	Art.circle(self, hand + Vector2(0, -6), 5.0, eye)
-	draw_rect(Rect2(hand + Vector2(-2, -9), Vector2(2, 2)), Color(1, 1, 1))
-	Art.circle(self, hand, 4.0, Color(0.95, 0.94, 0.9))
-	if spread > 0.5:
-		draw_circle(back_hand, 9.0, Color(eye, 0.35))
+		var y := -4.0 - k * 7.0
+		var r := 22.0 - k * 2.0 + sin(anim_t * 5.0 + k) * 2.0
+		draw_circle(Vector2(sin(anim_t * 3.0 + k) * 5.0, y), r, Color(0.1, 0.08, 0.1, 0.62 - k * 0.07))
+	Art.puff(self, Vector2(-6, -150 + hover), anim_t * 1.2, 5, 0.6, Color(0.16, 0.13, 0.18))
+	if casting:
+		draw_circle(Vector2(52, -92 + hover), 12.0, Color(eye, 0.35))
+		draw_circle(Vector2(52, -92 + hover), 5.0, Color(1, 0.95, 1, 0.9))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

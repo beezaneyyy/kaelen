@@ -1,0 +1,17 @@
+{
+ "kaelen": {"h": 30, "T": 60},
+ "kaelen_portrait": {"src": "kaelen", "h": 80, "T": 60, "colors": 14},
+ "brittany": {"h": 34, "T": 60},
+ "brittany_portrait": {"src": "brittany", "h": 80, "T": 60, "colors": 14},
+ "boss_whitmore": {"src": "whitmore", "h": 68, "T": 60},
+ "boss_alquimista": {"src": "alquimista", "h": 68, "T": 60, "red_ratio": 2.5},
+ "boss_minerador": {"src": "minerador", "h": 62, "T": 60},
+ "enemy_minerador": {"src": "minerador", "h": 30, "T": 60},
+ "enemy_rato": {"src": "rato", "h": 16, "T": 60},
+ "enemy_operario": {"src": "operario", "h": 30, "T": 60},
+ "enemy_soldado": {"src": "soldado", "h": 30, "T": 60},
+ "enemy_cultista": {"src": "cultista", "h": 30, "T": 60},
+ "enemy_infectado": {"src": "infectado", "h": 30, "T": 60},
+ "enemy_fanatico": {"src": "fanatico", "h": 30, "T": 60},
+ "enemy_mulher": {"src": "mulher", "h": 30, "T": 60}
+}
