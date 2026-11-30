@@ -1,4 +1,4 @@
-# Kaelen — Encomenda de Sprites (Pixel Art)
+# Ashes of Science — Encomenda de Sprites (Pixel Art)
 
 Jogo 2D de plataforma / boss rush em **Godot 4**. Ambientação: Londres vitoriana industrial e sombria, com subida das minas até o Palácio de Westminster.
 
@@ -253,7 +253,7 @@ A interface **não** é pixel art de baixa resolução: é desenhada em 1280×72
 
 | Tela | Tamanho | Descrição |
 |---|---|---|
-| **Logo "KAELEN"** | ~600×160 | letras de ferro forjado com brasas; subtítulo "Das Minas a Westminster" |
+| **Logo "ASHES OF SCIENCE"** | ~600×160 | letras de ferro forjado com brasas; subtítulo "Das Minas a Westminster" |
 | Fundo do menu | 640×360 (pixel) | Kaelen de costas, num beiral de telhado, olhando Londres enfumaçada ao entardecer; cachecol ao vento (animação de 4 quadros desejável) |
 | Escolha final | 640×360 | altar de ferro no palácio com o **frasco de luz** (a Cura) |
 | **Final 1 — O Amor** | 640×360 | Kaelen e a irmã fugindo de Londres; ao fundo a cidade continua coberta de fumaça |

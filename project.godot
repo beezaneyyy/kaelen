@@ -14,7 +14,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Kaelen - Das Minas a Westminster"
+config/name="Ashes of Science - Das Minas a Westminster"
 config/description="Plataforma 2D / Boss Rush. Projeto academico em Godot 4."
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7")

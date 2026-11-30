@@ -1,4 +1,4 @@
-# Kaelen — Das Minas a Westminster
+# Ashes of Science — Das Minas a Westminster
 
 Jogo 2D de plataforma com estrutura *Boss Rush*, feito em **Godot 4** com **GDScript** (projeto acadêmico).
 

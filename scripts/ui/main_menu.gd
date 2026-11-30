@@ -15,7 +15,7 @@ func _ready() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 12)
 	add_child(v)
-	var logo := UIStyle.title("KAELEN", 110, Color(1.0, 0.62, 0.25))
+	var logo := UIStyle.title("ASHES OF SCIENCE", 84, Color(1.0, 0.62, 0.25))
 	v.add_child(logo)
 	v.add_child(UIStyle.label("D A S   M I N A S   A   W E S T M I N S T E R", 20, Color(1.0, 0.85, 0.5)))
 	var tw := create_tween().set_loops()
