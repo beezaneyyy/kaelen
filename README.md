@@ -4,6 +4,14 @@ Jogo 2D de plataforma com estrutura *Boss Rush*, feito em **Godot 4** com **GDSc
 
 Kaelen, ex-operário das minas e caçador de ratos com leve imunidade à fumaça, sobe das favelas subterrâneas até o Palácio de Westminster com uma foice mecânica e um respirador de ferro. A cada chefe derrotado, ele absorve uma essência de carvão e ganha um novo poder.
 
+## Integrantes
+
+| Nome | RA |
+|---|---|
+| Caique de Souza Ferreira | 82519421 |
+| Matheus Simões Biz | 82511077 |
+| Gabriel Vinicius Fernandes da Silva | 826167676 |
+
 ## Como executar
 
 1. Abra o Godot 4 (testado na 4.7; compatível com 4.3+).
