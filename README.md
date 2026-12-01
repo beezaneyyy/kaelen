@@ -12,6 +12,16 @@ Kaelen, ex-operário das minas e caçador de ratos com leve imunidade à fumaça
 | Matheus Simões Biz | 82511077 |
 | Gabriel Vinicius Fernandes da Silva | 826167676 |
 
+## Capturas de tela
+
+![Fase 1 — As Minas de Whitechapel](docs/screenshots/fase.png)
+
+![Luta contra o chefe Tobias Carvão](docs/screenshots/chefe.png)
+
+## Uso de IA
+
+Este projeto foi desenvolvido com o auxílio de ferramentas de inteligência artificial.
+
 ## Como executar
 
 1. Abra o Godot 4 (testado na 4.7; compatível com 4.3+).
